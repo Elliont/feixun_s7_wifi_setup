@@ -20,3 +20,10 @@ Thumbs.db
 # 本机脚本与预览产物
 build.bat
 icon-preview/
+
+# 分发仓库不收录本地测试、调试版本及评审产物
+/tests/
+/app/src/test/
+/app/src/androidTest/
+/app/src/debug/
+/ui-review*/
