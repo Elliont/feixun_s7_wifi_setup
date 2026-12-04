@@ -59,8 +59,13 @@ public class __EsptouchTask implements __IEsptouchTask {
         mIsCancelled = new AtomicBoolean(false);
         mSocketClient = new UDPSocketClient();
         mParameter = parameter;
-        mSocketServer = new UDPSocketServer(mParameter.getPortListening(),
-                mParameter.getWaitUdpTotalMillisecond(), context);
+        try {
+            mSocketServer = new UDPSocketServer(mParameter.getPortListening(),
+                    mParameter.getWaitUdpTotalMillisecond(), context);
+        } catch (RuntimeException error) {
+            mSocketClient.close();
+            throw error;
+        }
         mEsptouchResultList = new ArrayList<>();
         mBssidTaskSucCountMap = new HashMap<>();
     }

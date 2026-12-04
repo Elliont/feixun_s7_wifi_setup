@@ -58,7 +58,7 @@ object ProvisionProtocol {
 
     /** 解析秤发来的 32 字节包；不合法返回 null */
     fun parseIncoming(packet: ByteArray): Incoming? {
-        if (packet.size < 32) return null
+        if (packet.size != 32) return null
         val p = xor(packet.copyOf(32))
         if ((p[0].toInt() and 0xFF) != 0x55 || (p[1].toInt() and 0xFF) != 0xAA) return null
 
@@ -87,7 +87,7 @@ object ProvisionProtocol {
      * 构造 48 字节回包（原版 `jr.e` / ResponseIpCode）：
      * ```
      * [0..3]   55 AA 00 30
-     * [4..11]  产品码（原样回显秤上报的 8 字节产品码，兼容 S7/S7P/S7PE/S9）
+     * [4..11]  固定 00 00 00 01 00 00 00 01（源码 jr/e.java，S7PE 也复用）
      * [12..17] 0
      * [18..23] 秤 MAC
      * [26..27] 40 10
@@ -101,11 +101,10 @@ object ProvisionProtocol {
         macHex: String,
         serverIp: String,
         serverPort: Int,
-        productCode: ByteArray = DEFAULT_PRODUCT_CODE,
     ): ByteArray {
         val mac = macHex.split(":").map { it.toInt(16).toByte() }
         require(mac.size == 6) { "MAC 格式错误: $macHex" }
-        require(productCode.size == 8) { "产品码长度错误: ${productCode.size}" }
+        require(serverPort in 1..65535) { "端口必须为 1–65535" }
 
         val parts = serverIp.split(".")
         require(parts.size == 4) { "服务器 IP 格式错误: $serverIp" }
@@ -122,7 +121,7 @@ object ProvisionProtocol {
         p[1] = 0xAA.toByte()
         p[2] = 0x00
         p[3] = 48
-        for (i in 0..7) p[4 + i] = productCode[i]
+        for (i in 0..7) p[4 + i] = DEFAULT_PRODUCT_CODE[i]
         for (i in 0..5) p[18 + i] = mac[i]
         p[24] = 0
         p[25] = 0

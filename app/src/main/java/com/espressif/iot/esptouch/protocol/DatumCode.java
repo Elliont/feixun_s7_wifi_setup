@@ -83,19 +83,8 @@ public class DatumCode implements ICodeData {
         // add total xor last
         mDataCodes.add(4, new DataCode(totalXor, 4));
 
-        // add bssid
-        int bssidInsertIndex = EXTRA_HEAD_LEN;
-        for (int i = 0; i < apBssid.length; i++) {
-            int index = totalLen + i;
-            char c = ByteUtil.convertByte2Uint8(apBssid[i]);
-            DataCode dc = new DataCode(c, index);
-            if (bssidInsertIndex >= mDataCodes.size()) {
-                mDataCodes.add(dc);
-            } else {
-                mDataCodes.add(bssidInsertIndex, dc);
-            }
-            bssidInsertIndex += 4;
-        }
+        // 原版 jr/b.java（isSsidHidden=true）只发送头、IPv4、密码及 SSID。
+        // BSSID 已参与头部 CRC；不插入新版 Esptouch 的 BSSID 扩展帧。
     }
 
     @Override

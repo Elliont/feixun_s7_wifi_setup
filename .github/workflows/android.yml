@@ -1,60 +1,31 @@
 name: android
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write   # 打 tag 时创建 Release 并上传 APK 需要写权限
+  contents: read
 
 jobs:
   build:
-    name: 构建 release APK
+    name: 检查并构建多机型配网 APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: 缓存 Gradle
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
-
-      - name: 构建
-        run: |
-          chmod +x gradlew          # Windows 提交不带可执行位
-          ./gradlew assembleRelease --no-daemon --stacktrace
-
-      - name: 上传 APK
-        uses: actions/upload-artifact@v4
+      - name: 协议测试、Lint 和发布包
+        run: ./gradlew testDebugUnitTest lintRelease assembleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
         with:
-          name: provision-release-apk
+          name: provision-multi-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-
-      - name: 清理旧版附件
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || exit 0
-          gh release view "${GITHUB_REF_NAME}" --json assets --jq '.assets[].name' | while read -r name; do
-            gh release delete-asset "${GITHUB_REF_NAME}" "$name" --yes
-          done
-
-      - name: 附加到 Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: app/build/outputs/apk/release/*.apk

@@ -33,8 +33,8 @@ public class UDPSocketServer {
             this.mServerSocket.bind(new InetSocketAddress(port));
             this.mServerSocket.setSoTimeout(socketTimeout);
         } catch (IOException e) {
-            Log.w(TAG, "IOException");
-            e.printStackTrace();
+            if (this.mServerSocket != null) this.mServerSocket.close();
+            throw new IllegalStateException("无法监听 Esptouch 端口 " + port, e);
         }
         this.mIsClosed = false;
         WifiManager manager = (WifiManager) mContext.getApplicationContext()
@@ -45,7 +45,7 @@ public class UDPSocketServer {
     }
 
     private synchronized void acquireLock() {
-        if (mLock != null && !mLock.isHeld()) {
+        if (!mIsClosed && mLock != null && !mLock.isHeld()) {
             mLock.acquire();
         }
     }
@@ -134,7 +134,7 @@ public class UDPSocketServer {
     public synchronized void close() {
         if (!this.mIsClosed) {
             Log.w(TAG, "mServerSocket is closed");
-            mServerSocket.close();
+            if (mServerSocket != null) mServerSocket.close();
             releaseLock();
             this.mIsClosed = true;
         }

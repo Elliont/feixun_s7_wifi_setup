@@ -17,5 +17,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "paiwifi"
+rootProject.name = "paiwifi-multi"
 include(":app")

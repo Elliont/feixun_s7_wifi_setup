@@ -47,6 +47,7 @@ public class UDPSocketClient {
             Log.i(TAG, "USPSocketClient is interrupt");
         }
         this.mIsStop = true;
+        close();
     }
 
     /**
@@ -54,7 +55,7 @@ public class UDPSocketClient {
      */
     public synchronized void close() {
         if (!this.mIsClosed) {
-            this.mSocket.close();
+            if (this.mSocket != null) this.mSocket.close();
             this.mIsClosed = true;
         }
     }

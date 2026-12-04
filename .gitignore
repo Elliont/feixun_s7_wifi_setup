@@ -1,6 +1,7 @@
 # Android / Gradle
 *.iml
 .gradle/
+.kotlin/
 build/
 local.properties
 captures/
@@ -23,7 +24,8 @@ icon-preview/
 
 # 分发仓库不收录本地测试、调试版本及评审产物
 /tests/
-/app/src/test/
 /app/src/androidTest/
 /app/src/debug/
 /ui-review*/
+/.local-build/
+/dist/

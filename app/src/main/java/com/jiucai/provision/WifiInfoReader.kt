@@ -45,13 +45,17 @@ object WifiInfoReader {
     fun read(context: Context): Info {
         val app = context.applicationContext
         val wifi = app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        val connection = wifi?.connectionInfo
+        val connection = runCatching { wifi?.connectionInfo }.getOrNull()
         val ssid = (connection?.ssid ?: "").trim().removeSurrounding("\"")
         val bssid = (connection?.bssid ?: "").trim()
         val freq = runCatching { connection?.frequency ?: 0 }.getOrDefault(0)
 
         val lm = app.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-        val locationEnabled = runCatching { lm?.isLocationEnabled == true }.getOrDefault(false)
+        val locationEnabled = runCatching {
+            if (Build.VERSION.SDK_INT >= 28) lm?.isLocationEnabled == true
+            else lm?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true ||
+                lm?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true
+        }.getOrDefault(false)
 
         val fine = app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
