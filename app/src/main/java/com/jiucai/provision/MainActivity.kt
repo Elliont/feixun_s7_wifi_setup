@@ -77,13 +77,13 @@ class MainActivity : ComponentActivity() {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         var modelName by rememberSaveable { mutableStateOf(ScaleModel.S7.name) }
-        val model = ScaleModel.valueOf(modelName)
+        val model = ScaleModel.fromSavedName(modelName) ?: ScaleModel.S7
         var info by remember { mutableStateOf(WifiInfoReader.read(context)) }
         var ssid by rememberSaveable { mutableStateOf("") }
         // 密码不写入 preferences，也不放进 Activity 的持久化状态。
         var password by remember { mutableStateOf("") }
         var visible by remember { mutableStateOf(false) }
-        var host by rememberSaveable { mutableStateOf("") }
+        var serverIp by rememberSaveable { mutableStateOf("") }
         var port by rememberSaveable { mutableStateOf("30101") }
         var ready by rememberSaveable { mutableStateOf(false) }
         var busy by remember { mutableStateOf(false) }
@@ -114,7 +114,9 @@ class MainActivity : ComponentActivity() {
             refresh()
             val preferences = context.getSharedPreferences("provision", Context.MODE_PRIVATE)
             val previous = preferences.getString("last_mac", "").orEmpty()
-            if (previous.isNotBlank()) lastConfiguration = "${preferences.getString("last_model", "")} · $previous · ${preferences.getString("last_endpoint", "")}"
+            val previousModel = ScaleModel.fromSavedName(preferences.getString("last_model", null))
+            if (previous.isNotBlank() && previousModel != null)
+                lastConfiguration = "${previousModel.label} · $previous · ${preferences.getString("last_endpoint", "")}"
         }
         LaunchedEffect(busy) {
             elapsed = 0
@@ -188,8 +190,8 @@ class MainActivity : ComponentActivity() {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, modifier = Modifier.fillMaxWidth())
             }
             Section("3. 设置称重服务器") {
-                OutlinedTextField(value = host, onValueChange = { host = it }, label = { Text("服务器 IPv4 或域名") },
-                    supportingText = { Text("例如 192.168.1.10；域名变化为新 IP 后需重新配网") },
+                OutlinedTextField(value = serverIp, onValueChange = { serverIp = it }, label = { Text("服务器 IPv4 地址") },
+                    supportingText = { Text("例如 192.168.1.10，填写运行称重服务的设备 IP") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = port, onValueChange = { port = it }, label = { Text("收秤端口") },
                     supportingText = { Text("默认 30101，请填写数据接收端口") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -209,11 +211,11 @@ class MainActivity : ComponentActivity() {
                         require(!info.vpnActive) { "请先关闭 VPN" }
                         require(ready) { "请确认体脂秤已进入配网模式" }
                         if (!model.usesBle) require(info.valid && ssid == info.ssid) { "请选择手机当前连接的 Wi-Fi，再点击重新读取" }
-                        val normalized = ServerEndpoint.normalizeHost(host)
                         val serverPort = port.toIntOrNull()?.takeIf { it in 1..65535 } ?: error("端口必须为 1–65535")
+                        val endpoint = ServerEndpoint.fromInput(serverIp, serverPort)
                         ServerEndpoint.validateWifi(ssid, password, model)
                         error = ""; feedback = ""; result = null; logs.clear()
-                        controller.start(ProvisionRequest(model, ssid, info.bssid, password, normalized, serverPort))
+                        controller.start(ProvisionRequest(model, ssid, info.bssid, password, endpoint.ip, endpoint.port))
                     } catch (e: IllegalArgumentException) { error = e.message.orEmpty() }
                     catch (e: IllegalStateException) { error = e.message.orEmpty() }
                 }
@@ -248,7 +250,7 @@ class MainActivity : ComponentActivity() {
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Elliont/feixun_s7_wifi_setup"))) }
                     .onFailure { error = "未找到浏览器" }
             }) { Text("多机型版 v${BuildConfig.VERSION_NAME} · GitHub") }
-            Text("S7/S7P · S7PE · S9 · H10\n协议已按原版源码实现；不同固件仍需真机验证。", fontSize = 12.sp,
+            Text("S7/S7P · S7PE · S9\n协议已按原版源码实现；不同固件仍需真机验证。", fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

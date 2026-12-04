@@ -1,10 +1,11 @@
 package com.jiucai.provision
 
-import java.net.IDN
-
 data class ServerEndpoint(val ip: String, val port: Int) {
     init {
-        require(ipv4(ip) != null) { "请输入完整 IPv4 地址" }
+        val address = requireNotNull(ipv4(ip)) { "请输入完整 IPv4 地址，例如 192.168.1.10" }
+        val first = address[0].toInt() and 255
+        require(!address.all { it == 0.toByte() } && first != 127 && first !in 224..239 &&
+            !address.all { it == 255.toByte() }) { "请填写秤可以访问的服务器 IPv4 地址" }
         require(port in 1..65535) { "端口必须为 1–65535" }
     }
     fun bytes(): ByteArray = ipv4(ip)!! + byteArrayOf((port shr 8).toByte(), port.toByte())
@@ -24,17 +25,7 @@ data class ServerEndpoint(val ip: String, val port: Int) {
             return values.toByteArray()
         }
 
-        fun normalizeHost(input: String): String {
-            val host = input.trim().removeSuffix(".")
-            require(host.isNotEmpty()) { "请填写服务器 IPv4 或域名" }
-            if (ipv4(host) != null) return host
-            require(!host.all { it.isDigit() || it == '.' }) { "IPv4 地址格式不正确" }
-            require(host.none { it.isWhitespace() || it in ":/\\@?#[]" }) { "只填写域名，不要包含协议、端口或路径" }
-            val ascii = try { IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES) }
-            catch (_: IllegalArgumentException) { throw IllegalArgumentException("域名格式不正确") }
-            require(ascii.length <= 253 && ascii.split('.').all { it.isNotEmpty() && it.length <= 63 }) { "域名格式不正确" }
-            return ascii.lowercase()
-        }
+        fun fromInput(input: String, port: Int): ServerEndpoint = ServerEndpoint(input.trim(), port)
 
         fun validateWifi(ssid: String, password: String, model: ScaleModel) {
             require(ssid.toByteArray(Charsets.UTF_8).size in 1..32) { "Wi-Fi 名称需为 1–32 字节" }

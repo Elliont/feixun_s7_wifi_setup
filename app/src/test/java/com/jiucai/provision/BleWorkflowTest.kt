@@ -10,7 +10,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class BleWorkflowTest {
     private val request = ProvisionRequest(ScaleModel.S9, "wifi", "", "password", "192.168.1.10", 30101)
-    private val endpoint = ServerEndpoint(request.host, request.port)
+    private val endpoint = ServerEndpoint(request.serverIp, request.port)
 
     private class FakeLink : BleLink {
         val sent = mutableListOf<ByteArray>()
@@ -34,8 +34,8 @@ class BleWorkflowTest {
         }
     }
 
-    private suspend fun run(link: FakeLink, req: ProvisionRequest = request): ProvisionResult =
-        BleWorkflow(link, BleCodec("66:25:A3:A8:54:83")).configure(req, endpoint, {}, {})
+    private suspend fun run(link: FakeLink): ProvisionResult =
+        BleWorkflow(link, BleCodec("66:25:A3:A8:54:83")).configure(request, endpoint, {}, {})
 
     @Test fun fullSequenceWaitsForWifiAndServerResults() = runTest {
         val link = FakeLink().apply { respondNormally() }
@@ -114,8 +114,4 @@ class BleWorkflowTest {
         assertTrue(task.isCancelled)
     }
 
-    @Test fun h10UsesSameSequenceWithItsOwnSelectedModel() = runTest {
-        val link = FakeLink().apply { respondNormally() }
-        assertEquals(ScaleModel.H10, run(link, request.copy(model = ScaleModel.H10)).model)
-    }
 }

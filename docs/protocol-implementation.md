@@ -4,7 +4,7 @@
 
 ## 型号分流
 
-`sources/com/lstech/balance/pages/wificonfig/ChoiceWfcWayActivity.java`：S7 → Esptouch，S7PE → FlyLink，S9/H10 → BLE。S7P 没有独立枚举，与 S7 使用相同产品码。
+`sources/com/lstech/balance/pages/wificonfig/ChoiceWfcWayActivity.java`：S7 → Esptouch，S7PE → FlyLink，S9 → BLE。S7P 没有独立枚举，与 S7 使用相同产品码。
 
 ## S7 / S7P
 
@@ -41,9 +41,9 @@
 
 156 个测试向量来自直接编译未混淆 SDK 的两个编码方法及原版 CRC 查表（只补齐外部常量），不由本项目的 Kotlin 编码器生成。原厂源码仅保留在本地参考目录，仓库中只存测试向量。
 
-## S9 / H10 蓝牙
+## S9 蓝牙
 
-- `sources/t9/d.java`、`t9/m.java`：分别扫描名称包含 `PHICOMM S9` / `LAISITECH H10` 的设备。
+- `sources/t9/d.java`：扫描名称包含 `PHICOMM S9` 的设备。
 - `sources/ma/c.java`：服务 `fff0`、写 `fff2`、通知 `fff1`。先开启 CCCD，再执行串行写入，不请求扩大 MTU。
 - `sources/t9/d.java:j0()`：蓝牙 MAC 按字符串显示顺序拆为 6 字节；文档的“小端”表述不代表反转字节。
 - `sources/ka/b.java`、`la/b.java`：`DB/BD | len | opcode | payload XOR MAC | plaintext XOR checksum`；最长 16 字节 payload。SSID/密码每片 15 个 UTF-8 数据字节，前置片数及片号，空密码也发送 `0x11` 分片头。
@@ -63,8 +63,8 @@
 
 ## 服务器地址
 
-各协议均只有 IPv4 + 两字节端口；手机允许输入域名，使用当前 Wi-Fi 的 DNS 解析、选择 IPv4，再写入设备。不支持固件端保存域名，也不宣称支持动态 DNS 自动更新。
+各协议均只有 IPv4 + 两字节端口。本版只接受完整 IPv4，界面和配网执行器使用同一校验入口；域名、网址、IPv6 和无效 IPv4 均拒绝，不执行 DNS 解析。端口范围为 1–65535。
 
 ## 待真机验证
 
-S7/S7P Esptouch 与 UDP 完整流程、S7PE 在普通路由器上的 FlyLink、S9/H10 不同固件的 BLE 通知时序、Android 各厂商权限行为，以及目标称重服务对这些型号的登录/数据协议。自动化测试不能替代这些硬件验证。
+S7/S7P Esptouch 与 UDP 完整流程、S7PE 在普通路由器上的 FlyLink、S9 不同固件的 BLE 通知时序、Android 各厂商权限行为，以及目标称重服务对这些型号的登录/数据协议。自动化测试不能替代这些硬件验证。

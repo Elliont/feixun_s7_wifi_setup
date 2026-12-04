@@ -27,17 +27,4 @@ object WifiNetwork {
         return InetAddress.getByAddress(ByteArray(4) { (value ushr (24 - it * 8)).toByte() })
     }
 
-    fun resolve(host: String, port: Int, network: Network): ServerEndpoint {
-        val normalized = ServerEndpoint.normalizeHost(host)
-        val literal = ServerEndpoint.ipv4(normalized)
-        val ip = if (literal != null) InetAddress.getByAddress(literal) else {
-            val addresses = try { network.getAllByName(normalized) }
-            catch (_: java.net.UnknownHostException) { throw ProvisionException(24, "域名解析失败，请检查 Wi-Fi 网络和域名") }
-            addresses.filterIsInstance<Inet4Address>().firstOrNull()
-                ?: throw ProvisionException(25, "该域名没有 IPv4 地址，体脂秤无法使用 IPv6")
-        }
-        require(!ip.isAnyLocalAddress && !ip.isLoopbackAddress && !ip.isMulticastAddress &&
-            !ip.address.all { it == 255.toByte() }) { "请填写秤可以访问的服务器地址" }
-        return ServerEndpoint(ip.hostAddress!!, port)
-    }
 }

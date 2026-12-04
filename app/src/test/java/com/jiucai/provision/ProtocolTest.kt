@@ -103,12 +103,37 @@ class ProtocolTest {
     @Test fun endpointAndWifiValidationRejectsInvalidInputs() {
         for (value in listOf("256.1.2.3", "127.1", "1.2.3.-1", "01.2.3.4", "1.2.3.4.5")) assertNull(ServerEndpoint.ipv4(value))
         assertArrayEquals(hex("C0 A8 01 0A 75 95"), ServerEndpoint("192.168.1.10", 30101).bytes())
-        assertEquals("example.com", ServerEndpoint.normalizeHost(" Example.COM. "))
-        for (value in listOf("https://example.com", "example.com:80", "::1", "x@y", "", "999.1.2.3"))
-            assertThrows(IllegalArgumentException::class.java) { ServerEndpoint.normalizeHost(value) }
+        assertEquals(ServerEndpoint("192.168.1.10", 30101), ServerEndpoint.fromInput(" 192.168.1.10 ", 30101))
+        for (value in listOf("example.com", "localhost", "秤.example", "https://example.com", "example.com:80", "::1",
+            "x@y", "", "999.1.2.3", "192.168.1.10.", "192.168.1.10:30101", "https://192.168.1.10")) {
+            assertThrows(IllegalArgumentException::class.java) { ServerEndpoint.fromInput(value, 30101) }
+            assertThrows(IllegalArgumentException::class.java) { ServerEndpoint(value, 30101) }
+        }
         assertThrows(IllegalArgumentException::class.java) { ServerEndpoint("1.2.3.4", 0) }
         assertThrows(IllegalArgumentException::class.java) { ServerEndpoint.validateWifi("中".repeat(11), "password", ScaleModel.S9) }
         assertThrows(IllegalArgumentException::class.java) { ServerEndpoint.validateWifi("wifi", "中文密码123", ScaleModel.S7PE) }
+    }
+
+    @Test fun serverAddressRejectsUnspecifiedLoopbackMulticastAndBroadcast() {
+        for (value in listOf("0.0.0.0", "127.0.0.1", "127.0.1.2", "224.0.0.1", "239.255.255.250", "255.255.255.255"))
+            assertThrows(IllegalArgumentException::class.java) { ServerEndpoint.fromInput(value, 30101) }
+        for (value in listOf("10.0.0.5", "172.16.0.5", "192.168.1.10", "203.0.113.10"))
+            assertEquals(value, ServerEndpoint.fromInput(value, 30101).ip)
+    }
+
+    @Test fun bleScanAcceptsS9AndRejectsOtherModels() {
+        assertTrue(ScaleModel.S9.matchesBleName("PHICOMM S9"))
+        assertTrue(ScaleModel.S9.matchesBleName("PHICOMM S9-A1"))
+        assertTrue(ScaleModel.S9.matchesBleName("phicomm s9"))
+        for (name in listOf("LAISITECH H10", "H10", "PHICOMM S7", "", "other device"))
+            assertFalse(ScaleModel.S9.matchesBleName(name))
+        assertFalse(ScaleModel.S7.matchesBleName("PHICOMM S9"))
+        assertFalse(ScaleModel.S7PE.matchesBleName("PHICOMM S9"))
+    }
+
+    @Test fun removedOrUnknownSavedModelIsIgnoredOnUpgrade() {
+        assertEquals(ScaleModel.S9, ScaleModel.fromSavedName("S9"))
+        for (name in listOf("H10", "unknown", "", null)) assertNull(ScaleModel.fromSavedName(name))
     }
 
     @Test fun esptouchMatchesOriginalFrameCountAndTiming() {

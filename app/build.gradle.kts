@@ -12,8 +12,8 @@ android {
         applicationId = "com.jiucai.provision.multi"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.4.1"
     }
 
     // 自签名证书随仓库提供，保证每次发布签名一致、可覆盖安装。

@@ -168,7 +168,7 @@ class BleTransport(private val context: Context, private val address: String) : 
             val callback = object : ScanCallback() {
                 override fun onScanResult(type: Int, result: ScanResult) {
                     val name = result.scanRecord?.deviceName ?: result.device.name.orEmpty()
-                    if (model.bleName != null && name.contains(model.bleName, ignoreCase = true)) {
+                    if (model.matchesBleName(name)) {
                         synchronized(devices) { devices[result.device.address] = BleDeviceInfo(name, result.device.address, result.rssi) }
                     }
                 }

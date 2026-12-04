@@ -28,14 +28,10 @@ class ProvisionController(
         job = scope.launch {
             try {
                 ServerEndpoint.validateWifi(request.ssid, request.password, request.model)
-                onStep(ProvisionStep.RESOLVING)
+                onStep(ProvisionStep.CHECKING)
+                val endpoint = ServerEndpoint.fromInput(request.serverIp, request.port)
                 val network = WifiNetwork.current(context) ?: throw ProvisionException(24, "请先连接 2.4GHz Wi-Fi")
-                val endpoint = withTimeoutOrNull(10_000) {
-                    runInterruptible(Dispatchers.IO) { WifiNetwork.resolve(request.host, request.port, network) }
-                } ?: throw ProvisionException(24, "服务器域名解析超时")
                 onLog("服务器：$endpoint")
-                if (ServerEndpoint.ipv4(request.host.trim()) == null)
-                    onLog("已解析域名。秤保存的是 IPv4；IP 变化后需要重新配网。")
                 val step: suspend (ProvisionStep) -> Unit = { value -> withContext(Dispatchers.Main.immediate) { onStep(value) } }
                 val log: suspend (String) -> Unit = { value -> withContext(Dispatchers.Main.immediate) { onLog(value) } }
                 val result = if (request.model.usesBle) {
