@@ -299,10 +299,10 @@ class MainActivity : ComponentActivity() {
                     )
                     OutlinedTextField(
                         value = serverIp, onValueChange = { serverIp = it },
-                        label = { Text("服务器局域网 IP") }, singleLine = true,
+                        label = { Text("服务器 IPv4 地址") }, singleLine = true,
                         enabled = !busy,
                         isError = errorField == "serverIp",
-                        supportingText = { Text(if (errorField == "serverIp") error.orEmpty() else "例如 192.168.1.10，填写运行称重服务的电脑或 NAS 地址") },
+                        supportingText = { Text(if (errorField == "serverIp") error.orEmpty() else "填写秤能访问的内网或公网 IPv4，端口填在下方") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
                         modifier = Modifier.fillMaxWidth(),
                     )
