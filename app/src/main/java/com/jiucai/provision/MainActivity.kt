@@ -191,7 +191,7 @@ class MainActivity : ComponentActivity() {
             }
             Section("3. 设置称重服务器") {
                 OutlinedTextField(value = serverIp, onValueChange = { serverIp = it }, label = { Text("服务器 IPv4 地址") },
-                    supportingText = { Text("例如 192.168.1.10，填写运行称重服务的设备 IP") },
+                    supportingText = { Text("填写秤能访问的内网或公网 IPv4，端口填在下方") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = port, onValueChange = { port = it }, label = { Text("收秤端口") },
                     supportingText = { Text("默认 30101，请填写数据接收端口") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
